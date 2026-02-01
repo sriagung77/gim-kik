@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrepreneur Race: Kreativitas & Inovasi</title>
+    <style>
+        :root {
+            --p1-color: #ff4757;
+            --p2-color: #2e86de;
+            --bg-dark: #1e272e;
+            --track-bg: #485460;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100vh; overflow: hidden;
+            background-color: var(--bg-dark); color: white;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: flex; align-items: center;
+            justify-content: center; z-index: 100;
+        }
+
+        .card {
+            background: white; color: #2f3542; padding: 2rem;
+            border-radius: 20px; width: 90%; max-width: 500px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        input {
+            width: 100%; padding: 12px; margin: 8px 0;
+            border: 2px solid #dfe4ea; border-radius: 10px; font-size: 16px;
+        }
+
+        .btn {
+            width: 100%; padding: 15px; border: none; border-radius: 10px;
+            font-weight: bold; font-size: 18px; cursor: pointer; margin-top: 15px;
+            transition: 0.3s;
+        }
+
+        .btn-start { background: #2ed573; color: white; }
+        .btn-start:disabled { background: #ced6e0; }
+        .btn-cert { background: #ffa502; color: white; margin-top: 20px; }
+
+        /* Game Layout */
+        .game-wrapper { display: flex; flex-direction: column; height: 100vh; }
+
+        /* Racing Track */
+        .track-section { height: 150px; background: var(--track-bg); position: relative; border-bottom: 6px solid #f1c40f; }
+        .lane { height: 50%; border-bottom: 1px dashed rgba(255,255,255,0.2); position: relative; }
+        .car { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 40px; transition: left 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .finish-line { position: absolute; right: 0; top: 0; height: 100%; width: 30px; background: repeating-linear-gradient(45deg, #000, #000 10px, #fff 10px, #fff 20px); }
+
+        /* Interaction Area */
+        .play-section { flex: 1; display: flex; }
+        .player-side { flex: 1; display: flex; flex-direction: column; padding: 15px; border-right: 2px solid #000; position: relative; }
+        .p1-side { background: linear-gradient(180deg, rgba(255,71,87,0.1) 0%, transparent 100%); }
+        .p2-side { background: linear-gradient(180deg, rgba(46,134,222,0.1) 0%, transparent 100%); }
+
+        .header-info { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; }
+
+        .question-card {
+            background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px;
+            text-align: center; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .word-q { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; color: #ced6e0; }
+        .target-word { font-size: 32px; font-weight: 900; color: #f1c40f; margin: 10px 0; }
+        
+        .slots { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .slot { border-bottom: 4px solid #fff; min-width: 30px; font-size: 30px; font-weight: bold; text-align: center; color: #2ed573; height: 45px; }
+
+        /* Keyboard */
+        .keyboard { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: auto; }
+        .key { padding: 12px 2px; border: none; border-radius: 8px; background: #dfe4ea; color: #2f3542; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .key:disabled { opacity: 0.3; }
+
+        /* Certificate Modal */
+        #cert-modal { display: none; }
+        #certificate {
+            background: #fff; color: #000; padding: 40px; border: 10px double #ffa502;
+            width: 100%; max-width: 600px; text-align: center; position: relative;
+        }
+        .cert-title { font-family: 'Times New Roman', serif; font-size: 40px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-overlay" class="overlay">
+    <div class="card">
+        <h1 style="margin-bottom: 5px;">Entrepreneur Race</h1>
+        <p style="margin-top: 0; color: #747d8c;">Materi: Kreativitas & Inovasi (SMK XI)</p>
+        <input type="text" id="school-input" placeholder="Nama Sekolah">
+        <input type="text" id="p1-name-input" placeholder="Nama Pemain 1 (Warna Merah)">
+        <input type="text" id="p2-name-input" placeholder="Nama Pemain 2 (Warna Biru)">
+        <button id="start-btn" class="btn btn-start" disabled>MULAI BALAPAN</button>
+    </div>
+</div>
+
+<!-- Sertifikat -->
+<div id="cert-overlay" class="overlay" style="display: none;">
+    <div id="certificate">
+        <div class="cert-title">SERTIFIKAT KREATIF</div>
+        <p>Diberikan kepada:</p>
+        <h2 id="winner-name" style="font-size: 35px; border-bottom: 2px solid #000; display: inline-block; padding: 0 20px;">-</h2>
+        <p>Asal Sekolah:</p>
+        <h3 id="winner-school">-</h3>
+        <p>Telah berhasil memenangkan kompetisi <b>Entrepreneur Race</b> materi Kreativitas & Inovasi dengan waktu terbaik.</p>
+        <div style="margin-top: 40px; display: flex; justify-content: space-around;">
+            <div><small>Tertanda,</small><br><b>Sistem Edukasi SMK</b></div>
+            <div><small>Tanggal:</small><br><b id="cert-date">-</b></div>
+        </div>
+        <button onclick="window.print()" class="btn btn-cert">CETAK SERTIFIKAT</button>
+        <button onclick="location.reload()" class="btn" style="background: #747d8c; color: white;">MAIN LAGI</button>
+    </div>
+</div>
+
+<div class="game-wrapper">
+    <div class="track-section">
+        <div class="lane"><div id="car1" class="car">🏎️</div></div>
+        <div class="lane"><div id="car2" class="car">🚙</div></div>
+        <div class="finish-line"></div>
+    </div>
+
+    <div class="play-section">
+        <!-- Player 1 -->
+        <div class="player-side p1-side">
+            <div class="header-info">
+                <span id="p1-n">P1</span>
+                <span>NYAWA: <span id="p1-lives">3</span></span>
+            </div>
+            <div class="question-card">
+                <div class="word-q">Sinonim Materi:</div>
+                <div id="p1-target" class="target-word">-</div>
+                <div id="p1-slots" class="slots"></div>
+            </div>
+            <div id="p1-kbd" class="keyboard"></div>
+            <div style="text-align:center; padding: 10px;">Waktu: <span id="p1-timer">10:00</span></div>
+        </div>
+
+        <!-- Player 2 -->
+        <div class="player-side p2-side">
+            <div class="header-info">
+                <span id="p2-n">P2</span>
+                <span>NYAWA: <span id="p2-lives">3</span></span>
+            </div>
+            <div class="question-card">
+                <div class="word-q">Sinonim Materi:</div>
+                <div id="p2-target" class="target-word">-</div>
+                <div id="p2-slots" class="slots"></div>
+            </div>
+            <div id="p2-kbd" class="keyboard"></div>
+            <div style="text-align:center; padding: 10px;">Waktu: <span id="p2-timer">10:00</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- KONFIGURASI ---
+    const scriptURL = ''; // URL Google Apps Script Anda
+    
+    // Materi Khusus Kewirausahaan (Kreativitas & Inovasi)
+    const materiKWU = [
+        {q: "KREATIF", a: "INOVATIF"}, {q: "IDE", a: "GAGASAN"}, {q: "PELUANG", a: "KESEMPATAN"},
+        {q: "PRODUK", a: "BARANG"}, {q: "LABA", a: "UNTUNG"}, {q: "MODAL", a: "KAPITAL"},
+        {q: "BISNIS", a: "USAHA"}, {q: "STRATEGI", a: "TAKTIK"}, {q: "MITRA", a: "REKAN"},
+        {q: "MANDIRI", a: "AUTONOM"}, {q: "GIGIH", a: "ULET"}, {q: "RISIKO", a: "DANGER"},
+        {q: "PROMOSI", a: "IKLAN"}, {q: "PASAR", a: "PEKAN"}, {q: "MUTU", a: "KUALITAS"},
+        {q: "SULIT", a: "SUKAR"}, {q: "SUKSES", a: "BERHASIL"}, {q: "HASIL", a: "PRODUKSI"},
+        {q: "KONSUMEN", a: "PEMBELI"}, {q: "DISTRIBUSI", a: "PENYALURAN"}, {q: "PROSES", a: "TAHAPAN"},
+        {q: "TARGET", a: "SASARAN"}, {q: "ORIENTASI", a: "TUJUAN"}, {q: "KOMPETISI", a: "PERSAINGAN"},
+        {q: "EFISIEN", a: "TEPAT"}, {q: "BERANI", a: "NEKAT"}, {q: "OPTIMIS", a: "YAKIN"},
+        {q: "KARYA", a: "CIPTAAN"}, {q: "UBAH", a: "MODIF"}, {q: "BARU", a: "ANYAR"}
+    ];
+
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    let school = "", p1, p2, isGameRunning = false;
+
+    // --- SOUND ENGINE ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, type, duration) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // --- TTS ENGINE ---
+    function speak(text) {
+        const msg = new SpeechSynthesisUtterance();
+        msg.text = text; msg.lang = 'id-ID';
+        window.speechSynthesis.speak(msg);
+    }
+
+    class Player {
+        constructor(id, name) {
+            this.id = id; this.name = name;
+            this.lives = 3; this.elapsed = 0; this.max = 600;
+            this.current = null; this.guesses = []; this.done = false;
+        }
+
+        init() {
+            this.renderKbd();
+            this.loadWord();
+        }
+
+        renderKbd() {
+            const container = document.getElementById(`p${this.id}-kbd`);
+            container.innerHTML = "";
+            alphabet.forEach(letter => {
+                const b = document.createElement("button");
+                b.className = "key"; b.innerText = letter;
+                b.onclick = () => this.handleKey(letter, b);
+                container.appendChild(b);
+            });
+        }
+
+        loadWord() {
+            this.lives = 3; this.guesses = [];
+            this.current = materiKWU[Math.floor(Math.random() * materiKWU.length)];
+            document.getElementById(`p${this.id}-target`).innerText = this.current.q;
+            document.getElementById(`p${this.id}-lives`).innerText = this.lives;
+            this.resetKeys();
+            this.drawSlots();
+        }
+
+        resetKeys() {
+            document.querySelectorAll(`.p${this.id}-side .key`).forEach(b => b.disabled = false);
+        }
+
+        drawSlots() {
+            const container = document.getElementById(`p${this.id}-slots`);
+            container.innerHTML = "";
+            const ans = this.current.a;
+            let win = true;
+            for (let char of ans) {
+                const s = document.createElement("div");
+                s.className = "slot";
+                if (this.guesses.includes(char)) { s.innerText = char; }
+                else { s.innerText = ""; win = false; }
+                container.appendChild(s);
+            }
+            if (win) {
+                playBeep(800, 'sine', 0.3);
+                this.elapsed += 10;
+                setTimeout(() => this.loadWord(), 500);
+            }
+        }
+
+        handleKey(letter, btn) {
+            btn.disabled = true;
+            if (this.current.a.includes(letter)) {
+                this.guesses.push(letter);
+                playBeep(600, 'sine', 0.1);
+                this.drawSlots();
+            } else {
+                this.lives--;
+                playBeep(150, 'sawtooth', 0.2);
+                document.getElementById(`p${this.id}-lives`).innerText = this.lives;
+                if (this.lives <= 0) {
+                    this.elapsed -= 5;
+                    this.loadWord();
+                }
+            }
+        }
+
+        update() {
+            if (this.done) return;
+            this.elapsed += 0.1;
+            let prog = (this.elapsed / this.max) * 100;
+            if (prog < 0) prog = 0;
+            if (prog >= 100) { prog = 100; this.done = true; finishGame(this); }
+            document.getElementById(`car${this.id}`).style.left = `calc(${prog}% - 60px)`;
+            
+            let rem = Math.max(0, this.max - this.elapsed);
+            let m = Math.floor(rem/60), s = Math.floor(rem%60);
+            document.getElementById(`p${this.id}-timer`).innerText = `${m}:${s<10?'0'+s:s}`;
+        }
+    }
+
+    // --- LOGIC UTILS ---
+    const loginInputs = ['school-input', 'p1-name-input', 'p2-name-input'];
+    loginInputs.forEach(id => document.getElementById(id).oninput = () => {
+        const ok = loginInputs.every(i => document.getElementById(i).value.trim() !== "");
+        document.getElementById('start-btn').disabled = !ok;
+    });
+
+    document.getElementById('start-btn').onclick = () => {
+        school = document.getElementById('school-input').value;
+        p1 = new Player(1, document.getElementById('p1-name-input').value);
+        p2 = new Player(2, document.getElementById('p2-name-input').value);
+        document.getElementById('p1-n').innerText = p1.name;
+        document.getElementById('p2-n').innerText = p2.name;
+        document.getElementById('login-overlay').style.display = 'none';
+        speak("Selamat datang pejuang wirausaha. Balapan dimulai dalam tiga, dua, satu, mulai!");
+        p1.init(); p2.init();
+        isGameRunning = true;
+        gameLoop();
+    };
+
+    function gameLoop() {
+        if (!isGameRunning) return;
+        p1.update(); p2.update();
+        setTimeout(gameLoop, 100);
+    }
+
+    function finishGame(winner) {
+        isGameRunning = false;
+        speak("Selamat kepada " + winner.name + " dari " + school + ". Kamu adalah pemenangnya!");
+        
+        // Tampilkan Sertifikat
+        document.getElementById('winner-name').innerText = winner.name.toUpperCase();
+        document.getElementById('winner-school').innerText = school.toUpperCase();
+        document.getElementById('cert-date').innerText = new Date().toLocaleDateString('id-ID');
+        document.getElementById('cert-overlay').style.display = 'flex';
+        
+        // Kirim Data
+        const loser = (winner.id === 1) ? p2 : p1;
+        sendData(winner, "MENANG");
+        sendData(loser, "KALAH");
+    }
+
+    async function sendData(player, status) {
+        if (!scriptURL) return;
+        const payload = {
+            Timestamp: new Date().toLocaleString(),
+            Nama: player.name,
+            Sekolah: school,
+            Jenis_Permainan: "Race KWU SMK",
+            Level: "XI SMK",
+            Status: status,
+            Waktu: document.getElementById(`p${player.id}-timer`).innerText
+        };
+        try {
+            fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        } catch (e) { console.error(e); }
+    }
+</script>
+</body>
+</html>
